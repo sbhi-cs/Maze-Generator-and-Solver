@@ -10,13 +10,19 @@ struct cell
     int col;
     char display;
     bool iswall;
+    bool isstart;
+    bool isend;
 };
+
+// function prototypes
+void drawmaze(std::vector<std::vector<cell>> maze);
 
 int main(void)
 {
     // starting variable definitions
-    std::vector<std::vector<cell>> maze(21, std::vector<cell>(21));
+    std::vector<std::vector<cell>> maze(21, std::vector<cell>(21)); 
     // specific cell can be accessed as maze[col][row]
+    // MAKE THIS BASED ON USER INPUT AND NOT HARDCODED AFTER IMPLEMENTING SEARCH
 
     std::random_device rand;
     std::mt19937 generate(rand());
@@ -38,44 +44,81 @@ int main(void)
     // CARVING OF THE MAZE
 
     std::stack<cell> carveinfo;
+    std::stack<cell> ogvals;
     carveinfo.push(maze[1][1]);
 
     std::vector<int> vertchangescheck{2, -2, 0, 0};
     std::vector<int> horzchangescheck{0, 0, -2, 2};
     // up down left right are what the changes represent
+
+    int vertindex;
+    int horzindex;
     while(carveinfo.size() > 0)
     {
-        std::vector<cell> pushbuffer; // choose at random which to push on the stack, then clear and redo or smth idk
-        for(int i = 0; i < 4; i++)
+        std::vector<cell> pushbuffer; // vector of all cells around it
+        std::vector<cell> ogvalvec; // vector of cells before the change
+        for(int i = 0; i < 4; i++) // loops through all 4 directions that can be currently carved to
         {
-            int vertindex = carveinfo.top().col + vertchangescheck[i];
-            int horzindex = carveinfo.top().row + horzchangescheck[i];
+            vertindex = carveinfo.top().col + vertchangescheck[i]; // saves new veritcal
+            horzindex = carveinfo.top().row + horzchangescheck[i]; // saves new horizontal
             if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && maze[vertindex][horzindex].iswall)
-            {
-                pushbuffer.push_back(maze[vertindex][horzindex]);
+            { // if the new values are in bounds, aren't on the edge, and is a wall
+                pushbuffer.push_back(maze[vertindex][horzindex]); // push new value in the buffer vec
+                ogvalvec.push_back(maze[vertindex - vertchangescheck[i]][horzindex - horzchangescheck[i]]); // push old value into ogval vec
             }
         }
-        if(pushbuffer.empty())
+        if(pushbuffer.empty()) // if nothing was saved in the buffer vector (no carve allowed)
         {
-            carveinfo.pop();
+            carveinfo.pop(); // pop current cell off stack to check the previous one
+            if(!ogvals.empty())
+            {
+                ogvals.pop();
+                // pop the ogval stack too if its not empty
+            }
         }
         else
         {
-            std::uniform_int_distribution<int> carverand(0, pushbuffer.size()-1);
-            // call upon random number generator with carverand(generate)
-            carveinfo.push(pushbuffer[carverand(generate)]);
-            carveinfo.top().display = ' ';
+            std::uniform_int_distribution<int> carverand(0, pushbuffer.size()-1); 
+            // set an integer limit for the random number generator, so its between 0 and # of valid carve areas (inclusive)
+            int carveindex = carverand(generate); // and generate the number
+
+            carveinfo.push(pushbuffer[carveindex]);
+            ogvals.push(ogvalvec[carveindex]); // push the random indexes of pushbuffer and ogvalvec into their respective stacks
+
+            carveinfo.top().display = ' '; // edit display of carve guy on top of stack (not sure if necessary)
             maze[carveinfo.top().col][carveinfo.top().row].display = ' '; // make edit on maze itself too not just stack copy
+            maze[(carveinfo.top().col + ogvals.top().col)/2][(carveinfo.top().row + ogvals.top().row)/2].display = ' '; // also the guy between new and og so it creates an actual path and not just a random jump
+            
+            // these 3 lines are literally the same as the previous 3 but with the iswall bool instead of display
             carveinfo.top().iswall = false;
             maze[carveinfo.top().col][carveinfo.top().row].iswall = false; // make edit on maze itself too not just stack copy
+            maze[(carveinfo.top().col + ogvals.top().col)/2][(carveinfo.top().row + ogvals.top().row)/2].iswall = false;
         }
-        // FIX SO THAT IT ALSO CARVES PATH INBETWEEN ROWS
-        // ALSO MAKE GITHUB REPO AND PUSH ALL THIS SO FAR
         // ALSO DEVLOG
-        // BUT TOMORROW
     }
 
-    for(int i = 0; i < 21; i++)
+    maze[1][1].isstart = true;
+    maze[1][1].display = 'S';
+    maze[1][1].iswall = false;
+    maze[1][1].isend = false;
+    // set the top right (non edge wall) corner as the starting cell of the maze with display value 'S'
+
+    maze[19][19].isend = true;
+    maze[19][19].display = 'E';
+    maze[19][19].iswall = false;
+    maze[19][19].isstart = false;
+    // set the bottom left (non edge wall) corner as the ending cell of the maze with display value 'E'
+    // UNHARDCODE THE PREVIOUS 8 LINES WHEN INTRODUCING USER INPUT ON MAZE SIZE
+
+    drawmaze(maze);
+
+    // end function
+    return 0;
+}
+
+void drawmaze(std::vector<std::vector<cell>> maze)
+{
+    for(int i = 0; i < 21; i++) // UNHARDCODE THIS
     {
         for(int j = 0; j < 21; j++)
         {
@@ -83,8 +126,4 @@ int main(void)
         }
         std::cout << "\n";
     }
-
-    // end function
-    return 0;
 }
-
