@@ -14,10 +14,12 @@ struct cell
     bool iswall;
     bool isstart;
     bool isend;
+    bool visited = false;
 };
 
 // function prototypes
 void drawmaze(std::vector<std::vector<cell>> maze);
+void carvemaze(std::vector<std::vector<cell>> &maze);
 
 int main(void)
 {
@@ -44,6 +46,113 @@ int main(void)
     }
 
     // CARVING OF THE MAZE
+    // its all abstracted lol
+
+    carvemaze(maze);
+
+    // END OF CARVING
+
+    maze[1][1].isstart = true;
+    maze[1][1].display = 'S';
+    maze[1][1].iswall = false;
+    maze[1][1].isend = false;
+    // set the top right (non edge wall) corner as the starting cell of the maze with display value 'S'
+
+    maze[19][19].isend = true;
+    maze[19][19].display = 'E';
+    maze[19][19].iswall = false;
+    maze[19][19].isstart = false;
+    // set the bottom left (non edge wall) corner as the ending cell of the maze with display value 'E'
+    // UNHARDCODE THE PREVIOUS 8 LINES WHEN INTRODUCING USER INPUT ON MAZE SIZE
+
+    // DFS MAZE SOLVER
+    std::stack<cell> currcell;
+    currcell.push(maze[1][1]);
+
+    while(currcell.top().display != 'E')
+    {
+        drawmaze(maze);
+        std::vector<int> ymovevec{-1, 1, 0, 0};
+        std::vector<int> xmovevec{0, 0, -1, 1};
+        // up down left right
+
+        std::vector<cell> movevals;
+        for(int i = 0; i < 4; i++)
+        {
+            int vertindex = currcell.top().col + ymovevec[i]; 
+            int horzindex = currcell.top().row + xmovevec[i];
+            if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E') &&  !(maze[vertindex][horzindex].display == '#') && !maze[vertindex][horzindex].visited)
+            {
+                movevals.push_back(maze[vertindex][horzindex]);
+            }
+        }
+        if(movevals.empty())
+        {
+            currcell.top().display = ' ';
+            maze[currcell.top().col][currcell.top().row].display = ' ';
+            currcell.pop();
+        }
+        else
+        {
+            std::uniform_int_distribution<int> search(0, movevals.size()-1); 
+            // same as carve but for this
+            int searchindex = search(generate); // and generate the number
+            currcell.push(movevals[searchindex]);
+            maze[currcell.top().col][currcell.top().row].display = '$';
+            maze[currcell.top().col][currcell.top().row].visited = true;
+        }
+        std::cout << "\n\n";
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::cout << "\033[2J\033[H";
+    }
+    
+
+    drawmaze(maze);
+
+    // end function
+    return 0;
+}
+
+// IF FINISHED FAST, DO BFS SEARCH AND LEARN IT AND TRIAL AND ERROR AND STUFF IDK
+// after that idk maybe implement raylib?
+// ALSO WHY ISNT THE DEBUGGER WORKING
+// OK THE DEBUGGER IS WORKING AGAIN WE ARE FINE
+
+void drawmaze(std::vector<std::vector<cell>> maze)
+{
+    std::string fullmaze;
+    for(int i = 0; i < 21; i++) // UNHARDCODE THIS
+    {
+        for(int j = 0; j < 21; j++)
+        {
+            if(maze[i][j].display == '$')
+            {
+                fullmaze += "\033[42m$ \033[0m";
+            }
+            else if(maze[i][j].display == '#')
+            {
+                fullmaze += "\033[100m# \033[0m";
+            }
+            else if(maze[i][j].display == ' ' && maze[i][j].visited)
+            {
+                fullmaze += "\033[102m  \033[0m";
+            }
+            else
+            {
+                fullmaze.push_back(maze[i][j].display);
+                fullmaze.push_back(' ');
+            }
+
+        }
+        fullmaze += "\n";
+    }
+    std::cout << fullmaze;
+}
+
+void carvemaze(std::vector<std::vector<cell>> &maze)
+{
+    std::random_device rand;
+    std::mt19937 generate(rand());
 
     std::stack<cell> carveinfo;
     std::stack<cell> ogvals;
@@ -97,85 +206,4 @@ int main(void)
             maze[(carveinfo.top().col + ogvals.top().col)/2][(carveinfo.top().row + ogvals.top().row)/2].iswall = false;
         }
     }
-    // END OF CARVING
-
-    maze[1][1].isstart = true;
-    maze[1][1].display = 'S';
-    maze[1][1].iswall = false;
-    maze[1][1].isend = false;
-    // set the top right (non edge wall) corner as the starting cell of the maze with display value 'S'
-
-    maze[19][19].isend = true;
-    maze[19][19].display = 'E';
-    maze[19][19].iswall = false;
-    maze[19][19].isstart = false;
-    // set the bottom left (non edge wall) corner as the ending cell of the maze with display value 'E'
-    // UNHARDCODE THE PREVIOUS 8 LINES WHEN INTRODUCING USER INPUT ON MAZE SIZE
-
-    // DFS MAZE SOLVER
-    std::stack<cell> currcell;
-    currcell.push(maze[1][1]);
-
-    while(currcell.top().display != 'E')
-    {
-        drawmaze(maze);
-        std::vector<int> ymovevec{-1, 1, 0, 0};
-        std::vector<int> xmovevec{0, 0, -1, 1};
-        // up down left right
-
-        std::vector<cell> movevals;
-        for(int i = 0; i < 4; i++)
-        {
-            int vertindex = currcell.top().col + ymovevec[i]; 
-            int horzindex = currcell.top().row + xmovevec[i];
-            if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E'))
-            {
-                movevals.push_back(maze[vertindex][horzindex]);
-            }
-        }
-        if(movevals.empty())
-        {
-            currcell.top().display = ' ';
-            // maze[currcell.top().col][currcell.top().row].display = ' ';
-            currcell.pop();
-        }
-        else
-        {
-            std::uniform_int_distribution<int> search(0, movevals.size()-1); 
-            // same as carve but for this
-            int searchindex = search(generate); // and generate the number
-            currcell.push(movevals[searchindex]);
-            maze[currcell.top().col][currcell.top().row].display = '$';
-        }
-        std::cout << "\n\n";
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        std::cout << "\033[2J\033[H";
-    }
-    
-
-    drawmaze(maze);
-
-    // end function
-    return 0;
-}
-
-// PLEASE DEVLOG TOMORROW BEFORE THE DEVLOG BECOMES TOO MUCH HOURS AND BECOMES SUSIPCIOUS
-// AND START WITH THE DFS SEARCH TOMORROW
-// IF FINISHED FAST, DO BFS SEARCH AND LEARN IT AND TRIAL AND ERROR AND STUFF IDK
-// after that idk maybe implement raylib?
-// ALSO WHY ISNT THE DEBUGGER WORKING
-
-void drawmaze(std::vector<std::vector<cell>> maze)
-{
-    std::string fullmaze;
-    for(int i = 0; i < 21; i++) // UNHARDCODE THIS
-    {
-        for(int j = 0; j < 21; j++)
-        {
-            fullmaze.push_back(maze[i][j].display);
-            fullmaze.push_back(' ');
-        }
-        fullmaze += "\n";
-    }
-    std::cout << fullmaze;
 }
