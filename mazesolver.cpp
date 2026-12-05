@@ -12,6 +12,7 @@ struct cell
     int row;
     int col;
     char display;
+    cell *parent = nullptr; // ONLY FOR BFS
     bool iswall;
     bool isstart;
     bool isend;
@@ -22,6 +23,8 @@ struct cell
 void drawmaze(std::vector<std::vector<cell>> maze);
 void carvemaze(std::vector<std::vector<cell>> &maze);
 void solvemaze_dfs(std::vector<std::vector<cell>> &maze);
+void solvemaze_bfs(std::vector<std::vector<cell>> &maze);
+void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze);
 
 
 int main(void)
@@ -56,7 +59,7 @@ int main(void)
     // END OF CARVING
 
     maze[1][1].isstart = true;
-    maze[1][1].display = 'S';
+    maze[1][1].display = '$';
     maze[1][1].iswall = false;
     maze[1][1].isend = false;
     // set the top right (non edge wall) corner as the starting cell of the maze with display value 'S'
@@ -73,61 +76,17 @@ int main(void)
     
     // BFS MAZE SOLVER
 
-    std::queue<cell> currcell; // queue for saving current cell
-    currcell.push(maze[1][1]); // initialize first/starting value in the maze
-    int totalsteps = 0; // step counter
+    solvemaze_bfs(maze);
+    updatedisplayvals_bfs(maze);
 
-    while(currcell.front().display != 'E' && !currcell.empty()) // while not at the end and queue isnt empty
-    {
-        int strandcount = currcell.size();
-        std::vector<int> ymovevec {-1, 1, 0, 0};
-        std::vector<int> xmovevec {0, 0, -1, 1};
-        // vectors for up down left right
-
-        drawmaze(maze); // draw maze
-
-        for(int i = 0; i < 4; i++) // iterate 4 times, one for each direction
-        {
-            int vertindex = currcell.front().col + ymovevec[i]; // new vertical row of val on the top of the queue added with the direction vector for vertical
-            int horzindex = currcell.front().row + xmovevec[i]; // new horz row of val on the top of the queue added with the direction vector for horz
-
-            if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E') &&  !(maze[vertindex][horzindex].display == '#') && !maze[vertindex][horzindex].visited)
-            {
-                // if new cell is in bounds, isnt a wall, and hasnt been visited yet
-                currcell.push(maze[vertindex][horzindex]);
-            }
-        }
-        {
-            maze[currcell.front().col][currcell.front().row].display = '$';
-            maze[currcell.front().col][currcell.front().row].visited = true;
-            // change display of new tile that is now being searched
-            currcell.pop(); // go to next value in the queue
-        }
-
-        totalsteps++;
-        std::cout << "Total Steps: " << totalsteps << "\n";
-        // increment and print number of steps taken
-        std::cout << "Current Number of Strands: " << strandcount;
-        // also print number of total strands at a time
-
-        std::cout << "\n\n"; // newlines !!
-        std::this_thread::sleep_for(std::chrono::milliseconds(100)); // wait 100ms (0.1 seconds) before updating maze again
-        std::cout << "\033[2J\033[H"; // and clear screen
-    }
-
-    maze[19][19].display = '$';
-    maze[19][19].visited = true;
-    // make the last tile visited after it ends because it doesnt do that in the loop for some reason
-
+    // FINAL MAZE DRAW
     drawmaze(maze);
 
     // end function
     return 0;
 }
 
-// DEVLOG
-// FIX BFS AND MAKE SURE IT COVERS ALL EDGE CASES
-// after that idk maybe implement raylib?
+
 
 void drawmaze(std::vector<std::vector<cell>> maze)
 {
@@ -278,5 +237,104 @@ void solvemaze_dfs(std::vector<std::vector<cell>> &maze)
         std::cout << "\n\n"; // newlines !!
         std::this_thread::sleep_for(std::chrono::milliseconds(100)); // wait 100ms (0.1 seconds) before updating maze again
         std::cout << "\033[2J\033[H"; // and clear screen
+    }
+}
+
+void solvemaze_bfs(std::vector<std::vector<cell>> &maze)
+{
+    std::queue<cell> currcell; // queue for saving current cell
+    currcell.push(maze[1][1]); // initialize first/starting value in the maze
+    int totalsteps = 0; // step counter
+
+    while(currcell.front().display != 'E' && !currcell.empty()) // while not at the end and queue isnt empty
+    {
+        int strandcount = currcell.size();
+        std::vector<int> ymovevec {-1, 1, 0, 0};
+        std::vector<int> xmovevec {0, 0, -1, 1};
+        // vectors for up down left right
+
+        drawmaze(maze); // draw maze
+
+        for(int i = 0; i < 4; i++) // iterate 4 times, one for each direction
+        {
+            int vertindex = currcell.front().col + ymovevec[i]; // new vertical row of val on the top of the queue added with the direction vector for vertical
+            int horzindex = currcell.front().row + xmovevec[i]; // new horz row of val on the top of the queue added with the direction vector for horz
+
+            if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E') &&  !(maze[vertindex][horzindex].display == '#') && !maze[vertindex][horzindex].visited)
+            {
+                // if new cell is in bounds, isnt a wall, and hasnt been visited yet
+                maze[vertindex][horzindex].parent = &maze[currcell.front().col][currcell.front().row];
+                currcell.push(maze[vertindex][horzindex]);
+            }
+        }
+        {
+            maze[currcell.front().col][currcell.front().row].display = '$';
+            maze[currcell.front().col][currcell.front().row].visited = true;
+            // change display of new tile that is now being searched
+            currcell.pop(); // go to next value in the queue
+        }
+
+        totalsteps++;
+        std::cout << "Total Steps: " << totalsteps << "\n";
+        // increment and print number of steps taken
+        std::cout << "Current Number of Strands: " << strandcount;
+        // also print number of total strands at a time
+
+        std::cout << "\n\n"; // newlines !!
+        std::this_thread::sleep_for(std::chrono::milliseconds(100)); // wait 100ms (0.1 seconds) before updating maze again
+        std::cout << "\033[2J\033[H"; // and clear screen
+    }
+
+    maze[19][19].display = '$';
+    maze[19][19].visited = true;
+}
+
+void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze)
+{
+    cell* buffer = nullptr;
+    std::stack<cell*> pathtostart;
+    pathtostart.push(&maze[19][19]);
+
+    while(true)
+    {
+    if(pathtostart.top()->parent == nullptr)
+    {
+        break;
+    }
+        buffer = pathtostart.top();
+        pathtostart.push(buffer->parent);
+    }
+
+    size_t pathsize = pathtostart.size();
+
+    for(size_t i = 0; i < pathsize; i++)
+    {
+        maze[pathtostart.top()->col][pathtostart.top()->row].display = ' ';
+        maze[pathtostart.top()->col][pathtostart.top()->row].visited = true;
+        pathtostart.pop();
+        drawmaze(maze);
+        std::cout << "Finding Shortest Path\n";
+        std::this_thread::sleep_for(std::chrono::milliseconds(25)); // wait 25ms (0.025 seconds) before updating maze again
+        std::cout << "\033[2J\033[H"; // and clear screen
+    }
+
+    for(int i = 0; i < 21; i++)
+    {
+        for(int j = 0; j < 21; j++)
+        {
+            if(maze[i][j].display == ' ' && maze[i][j].visited)
+            {
+                maze[i][j].display = '$';
+            }
+            else if(maze[i][j].display == '$' && maze[i][j].visited)
+            {
+                maze[i][j].display = ' ';
+                maze[i][j].visited = true;
+                drawmaze(maze);
+                std::cout << "Inverting Symbols\n";
+                std::this_thread::sleep_for(std::chrono::milliseconds(25)); // wait 25ms (0.025 seconds) before updating maze again
+                std::cout << "\033[2J\033[H"; // and clear screen
+            }
+        }
     }
 }
