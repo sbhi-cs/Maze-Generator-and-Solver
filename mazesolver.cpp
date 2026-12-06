@@ -165,14 +165,19 @@ int main(void)
     if(search[0] == 'd' || search[0] == 'D')
     {
         // DFS MAZE SOLVER
+        std::cout << "\033[2J\033[H";
         totalsteps = solvemaze_dfs(maze);
     }
     else if(search[0] == 'b' || search[0] == 'B')
     {
         // BFS MAZE SOLVER
+        std::cout << "\033[2J\033[H";
         totalsteps = solvemaze_bfs(maze);
+        std::cout << "\033[2J\033[H";
         updatedisplayvals_bfs(maze);
     }
+
+    std::cout << "\033[2J\033[H";
 
     // FINAL MAZE DRAW
     drawmaze(maze);
@@ -198,6 +203,7 @@ int main(void)
 
 
     // end function
+    std::cout << "\033[2J\033[H";
     return 0;
 }
 
@@ -353,7 +359,7 @@ int solvemaze_dfs(std::vector<std::vector<cell>> &maze)
 
         std::cout << "\n\n"; // newlines !!
         std::this_thread::sleep_for(std::chrono::milliseconds(100)); // wait 100ms (0.1 seconds) before updating maze again
-        std::cout << "\033[2J\033[H"; // and clear screen
+        std::cout << "\033[H"; // and clear screen
     }
     return totalsteps;
 }
@@ -401,7 +407,7 @@ int solvemaze_bfs(std::vector<std::vector<cell>> &maze)
 
         std::cout << "\n\n"; // newlines !!
         std::this_thread::sleep_for(std::chrono::milliseconds(100)); // wait 100ms (0.1 seconds) before updating maze again
-        std::cout << "\033[2J\033[H"; // and clear screen
+        std::cout << "\033[H"; // and clear screen
     }
 
     maze[maze.size()-2][maze[0].size()-2].display = '$';
@@ -446,8 +452,10 @@ void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze)
         drawmaze(maze);
         std::cout << "Finding Shortest Path\n";
         std::this_thread::sleep_for(std::chrono::milliseconds(25)); // wait 25ms (0.025 seconds) before updating maze again
-        std::cout << "\033[2J\033[H"; // and clear screen
+        std::cout << "\033[H"; // and clear screen
     }
+
+    std::cout << "\033[2J\033[H";
 
     for(int i = 0; i < maze.size(); i++)
     {
@@ -464,8 +472,9 @@ void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze)
                 drawmaze(maze);
                 std::cout << "Inverting Symbols\n";
                 std::this_thread::sleep_for(std::chrono::milliseconds(25)); // wait 25ms (0.025 seconds) before updating maze again
-                std::cout << "\033[2J\033[H"; // and clear screen
+                std::cout << "\033[H"; // and clear screen
             }
         }
     }
+    std::cout << "\033[2J\033[H";
 }
