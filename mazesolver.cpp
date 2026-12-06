@@ -22,13 +22,14 @@ struct cell
 // function prototypes
 void drawmaze(std::vector<std::vector<cell>> maze);
 void carvemaze(std::vector<std::vector<cell>> &maze);
-void solvemaze_dfs(std::vector<std::vector<cell>> &maze);
-void solvemaze_bfs(std::vector<std::vector<cell>> &maze);
+int solvemaze_dfs(std::vector<std::vector<cell>> &maze);
+int solvemaze_bfs(std::vector<std::vector<cell>> &maze);
 void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze);
 
 
 int main(void)
 {
+    start:
     // starting variable definitions
     std::vector<std::vector<cell>> maze(21, std::vector<cell>(21)); 
     // specific cell can be accessed as maze[col][row]
@@ -51,6 +52,17 @@ int main(void)
         }
     }
 
+    // get input for which search to use
+    std::string search;
+    std::cout << "Which search to use? \nOptions: Breadth First Search (BFS), Depth First Search (DFS) \nInput D for DFS and B for BFS ";
+    std::cin >> search;
+
+    while(search.length() != 1 || (search[0] != 'd' && search[0] != 'D' && search[0] != 'b' && search[0] != 'B'))
+    {
+        std::cout << "Only input one character: D for DFS, and B for BFS ";
+        std::cin >> search;
+    }
+
     // CARVING OF THE MAZE
     // its all abstracted lol
 
@@ -71,22 +83,49 @@ int main(void)
     // set the bottom left (non edge wall) corner as the ending cell of the maze with display value 'E'
     // UNHARDCODE THE PREVIOUS 8 LINES WHEN INTRODUCING USER INPUT ON MAZE SIZE
 
-    // DFS MAZE SOLVER
-    // solvemaze_dfs(maze);
-    
-    // BFS MAZE SOLVER
+    int totalsteps;
 
-    solvemaze_bfs(maze);
-    updatedisplayvals_bfs(maze);
+    // conditionnal for each search
+    if(search[0] == 'd' || search[0] == 'D')
+    {
+        // DFS MAZE SOLVER
+        totalsteps = solvemaze_dfs(maze);
+    }
+    else if(search[0] == 'b' || search[0] == 'B')
+    {
+        // BFS MAZE SOLVER
+        totalsteps = solvemaze_bfs(maze);
+        updatedisplayvals_bfs(maze);
+    }
 
     // FINAL MAZE DRAW
     drawmaze(maze);
+    std::cout << "Maze Solved!\n";
+    std::cout << "Total Steps: " << totalsteps << "\n";
+
+    std::cout << "Retry? (Y/N) ";
+    std::string retry;
+    std::cin >> retry;
+
+    while(retry.length() != 1 || (retry[0] != 'y' && retry[0] != 'Y' && retry[0] != 'n' && retry[0] != 'N'))
+    {
+        std::cout << "Type either Y or N depending on if you want to retry";
+        std::cin >> retry;
+    }
+
+    if(retry[0] == 'y' || retry[0] == 'Y')
+    {
+        goto start;
+    }
+
 
     // end function
     return 0;
 }
 
-
+// DEVLOG
+// ADD USER INPUT FOR WHICH SEARCH AND ALSO POSSIBLY MAZE SIZE (must be odd # by odd #)
+// after that idk maybe implement raylib? if theres still time
 
 void drawmaze(std::vector<std::vector<cell>> maze)
 {
@@ -181,7 +220,7 @@ void carvemaze(std::vector<std::vector<cell>> &maze)
     }
 }
 
-void solvemaze_dfs(std::vector<std::vector<cell>> &maze)
+int solvemaze_dfs(std::vector<std::vector<cell>> &maze)
 {
     int totalsteps = 0; // counts the total amount of moves made
 
@@ -238,9 +277,10 @@ void solvemaze_dfs(std::vector<std::vector<cell>> &maze)
         std::this_thread::sleep_for(std::chrono::milliseconds(100)); // wait 100ms (0.1 seconds) before updating maze again
         std::cout << "\033[2J\033[H"; // and clear screen
     }
+    return totalsteps;
 }
 
-void solvemaze_bfs(std::vector<std::vector<cell>> &maze)
+int solvemaze_bfs(std::vector<std::vector<cell>> &maze)
 {
     std::queue<cell> currcell; // queue for saving current cell
     currcell.push(maze[1][1]); // initialize first/starting value in the maze
@@ -287,6 +327,7 @@ void solvemaze_bfs(std::vector<std::vector<cell>> &maze)
 
     maze[19][19].display = '$';
     maze[19][19].visited = true;
+    return totalsteps;
 }
 
 void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze)
