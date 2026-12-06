@@ -2,7 +2,14 @@
 
 ## What is this program about?
 * This program generates a maze, then solves it
-* Two things are defined by user input:
+* There are ANSI codes printed in the terminal (for colours), so if your terminal doesn't support them, the program will look really ugly
+* The colours are as follows:
+   * Default Terminal Black - not visited
+   * Grey w/ Hashtag - Wall
+   * Dark Green w/ Dollar Sign - Visited tile on the path
+   * Light Green w/ No Sign - Visited tile not on proper path
+   * Terminal Black w/ 'E' - End tile
+* The program takes user input for two things:
     * Maze size (number of rows and columns)
     * Which searching algorithm is used (DFS/BFS)
 
@@ -38,11 +45,28 @@
 
 ## How to run/use this program?
 * This program runs in the terminal window
-* You can download the zipped executable file for this program here: **INSERT LINK**
+* You can download the zipped executable file for this program here: <https://github.com/sbhi-cs/Maze-Generator-and-Solver/releases/tag/V1.0>
 * It runs on Linux, Windows, and Mac
 * After downloading, unzip the program, and run it!
+* Note: For bigger maze sizes, I recommend to make your terminal screen bigger so that it can properly fit (31x31 and above)
+
+### Extra Note:
+* Honestly when the BFS finds the shortest path it looks super cool
+* Just wanted to share that :D
 
 ## Images
-INSERT ON GITHUB
+
+DFS on a 15x15 maze
+
+<img width="362" height="390" alt="image" src="https://github.com/user-attachments/assets/4645ccce-90fd-4132-9eb4-61f55419e197" />
+
+
+
+
+BFS on a 35x35 maze
+
+<img width="851" height="852" alt="image" src="https://github.com/user-attachments/assets/30440da7-a6e6-4694-badb-4739f8606d3e" />
+
+
 
 # Hope you like it :D
