@@ -5,6 +5,7 @@
 #include <chrono>
 #include <thread>
 #include <random>
+#include <charconv>
 
 // struct definitions
 struct cell
@@ -31,7 +32,82 @@ int main(void)
 {
     start:
     // starting variable definitions
-    std::vector<std::vector<cell>> maze(21, std::vector<cell>(21)); 
+    std::string numbuf;
+    int collen;
+    int rowlen;
+    colrepeat:
+    while(true)
+    {
+        collen = 0;
+        bool check = false;
+        std::cout << "How many Columns? Must be odd, and between 9 and 35: ";
+        std::getline(std::cin, numbuf);
+        for(size_t i = 0; i < numbuf.length(); i++)
+        {
+            if(numbuf[i] < '0' || numbuf[i] > '9')
+            {
+                check = true;
+                break;
+            }
+            else
+            {
+                collen *= 10;
+                collen += (numbuf[i] - '0');
+                if(collen > 35)
+                {
+                    check = true;
+                    break;
+                }
+            }
+        }
+        if(check)
+        {
+            continue;
+        }
+        break;
+    }
+    if((collen % 2) != 1 || collen < 9 || collen > 35)
+    {
+        goto colrepeat;
+    }
+
+    rowrepeat:
+    while(true)
+    {
+        rowlen = 0;
+        bool check = false;
+        std::cout << "How many Rows? Must be odd, and between 9 and 35: ";
+        std::getline(std::cin, numbuf);
+        for(size_t i = 0; i < numbuf.length(); i++)
+        {
+            if(numbuf[i] < '0' || numbuf[i] > '9')
+            {
+                check = true;
+                break;
+            }
+            else
+            {
+                rowlen *= 10;
+                rowlen += (numbuf[i] - '0');
+                if(rowlen > 35)
+                {
+                    check = true;
+                    break;
+                }
+            }
+        }
+        if(check)
+        {
+            continue;
+        }
+        break;
+    }
+    if((rowlen % 2) != 1 || rowlen < 9 || rowlen > 35)
+    {
+        goto rowrepeat;
+    }
+
+    std::vector<std::vector<cell>> maze(collen, std::vector<cell>(rowlen));
     // specific cell can be accessed as maze[col][row]
     // MAKE THIS BASED ON USER INPUT AND NOT HARDCODED AFTER IMPLEMENTING SEARCH
 
@@ -41,9 +117,9 @@ int main(void)
     // assigns all values to each cell in the 2d array
     // they are all walls since we will carve out the maze next
     // '#' is a wall, while ' ' is an empty space to walk through
-    for(int i = 0; i < 21; i++)
+    for(int i = 0; i < collen; i++)
     {
-        for(int j = 0; j < 21; j++)
+        for(int j = 0; j < rowlen; j++)
         {
             maze[i][j].display = '#';
             maze[i][j].iswall = true;
@@ -57,7 +133,7 @@ int main(void)
     std::cout << "Which search to use? \nOptions: Breadth First Search (BFS), Depth First Search (DFS) \nInput D for DFS and B for BFS ";
     std::cin >> search;
 
-    while(search.length() != 1 || (search[0] != 'd' && search[0] != 'D' && search[0] != 'b' && search[0] != 'B'))
+     while(search.length() != 1 || (search[0] != 'd' && search[0] != 'D' && search[0] != 'b' && search[0] != 'B'))
     {
         std::cout << "Only input one character: D for DFS, and B for BFS ";
         std::cin >> search;
@@ -76,10 +152,10 @@ int main(void)
     maze[1][1].isend = false;
     // set the top right (non edge wall) corner as the starting cell of the maze with display value 'S'
 
-    maze[19][19].isend = true;
-    maze[19][19].display = 'E';
-    maze[19][19].iswall = false;
-    maze[19][19].isstart = false;
+    maze[collen-2][rowlen-2].isend = true;
+    maze[collen-2][rowlen-2].display = 'E';
+    maze[collen-2][rowlen-2].iswall = false;
+    maze[collen-2][rowlen-2].isstart = false;
     // set the bottom left (non edge wall) corner as the ending cell of the maze with display value 'E'
     // UNHARDCODE THE PREVIOUS 8 LINES WHEN INTRODUCING USER INPUT ON MAZE SIZE
 
@@ -115,6 +191,8 @@ int main(void)
 
     if(retry[0] == 'y' || retry[0] == 'Y')
     {
+        std::cout << "\033[2J\033[H";
+        std::cin.ignore(10000, '\n');
         goto start;
     }
 
@@ -130,9 +208,9 @@ int main(void)
 void drawmaze(std::vector<std::vector<cell>> maze)
 {
     std::string fullmaze;
-    for(int i = 0; i < 21; i++) // UNHARDCODE THIS
+    for(int i = 0; i < maze.size(); i++)
     {
-        for(int j = 0; j < 21; j++)
+        for(int j = 0; j < maze[0].size(); j++)
         {
             if(maze[i][j].display == '$') // in case of a current path
             {
@@ -184,7 +262,7 @@ void carvemaze(std::vector<std::vector<cell>> &maze)
         {
             vertindex = carveinfo.top().col + vertchangescheck[i]; // saves new veritcal
             horzindex = carveinfo.top().row + horzchangescheck[i]; // saves new horizontal
-            if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && maze[vertindex][horzindex].iswall)
+            if(vertindex > 0 && vertindex < maze.size()-1 && horzindex > 0 && horzindex < maze[0].size()-1 && maze[vertindex][horzindex].iswall)
             { // if the new values are in bounds, aren't on the edge, and is a wall
                 pushbuffer.push_back(maze[vertindex][horzindex]); // push new value in the buffer vec
                 ogvalvec.push_back(maze[vertindex - vertchangescheck[i]][horzindex - horzchangescheck[i]]); // push old value into ogval vec
@@ -244,7 +322,7 @@ int solvemaze_dfs(std::vector<std::vector<cell>> &maze)
         {
             int vertindex = currcell.top().col + ymovevec[i]; // find y value of next tile to check
             int horzindex = currcell.top().row + xmovevec[i];// find x value of next tile to check
-            if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E') &&  !(maze[vertindex][horzindex].display == '#') && !maze[vertindex][horzindex].visited)
+            if(vertindex > 0 && vertindex < maze[0].size() && horzindex > 0 && horzindex < maze[0].size()-1 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E') &&  !(maze[vertindex][horzindex].display == '#') && !maze[vertindex][horzindex].visited)
             { 
                 // this one basically checks if the new tile is in bounds, isnt an edge, is a valid tile to go into (not a wall), and hasnt been visited yet
                 movevals.push_back(maze[vertindex][horzindex]);
@@ -283,6 +361,7 @@ int solvemaze_dfs(std::vector<std::vector<cell>> &maze)
 int solvemaze_bfs(std::vector<std::vector<cell>> &maze)
 {
     std::queue<cell> currcell; // queue for saving current cell
+    maze[1][1].visited = true;
     currcell.push(maze[1][1]); // initialize first/starting value in the maze
     int totalsteps = 0; // step counter
 
@@ -300,16 +379,16 @@ int solvemaze_bfs(std::vector<std::vector<cell>> &maze)
             int vertindex = currcell.front().col + ymovevec[i]; // new vertical row of val on the top of the queue added with the direction vector for vertical
             int horzindex = currcell.front().row + xmovevec[i]; // new horz row of val on the top of the queue added with the direction vector for horz
 
-            if(vertindex > 0 && vertindex < 20 && horzindex > 0 && horzindex < 20 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E') &&  !(maze[vertindex][horzindex].display == '#') && !maze[vertindex][horzindex].visited)
+            if(vertindex > 0 && vertindex < maze.size()-1 && horzindex > 0 && horzindex < maze[0].size()-1 && (maze[vertindex][horzindex].display == ' ' || maze[vertindex][horzindex].display == 'S' || maze[vertindex][horzindex].display == 'E') &&  !(maze[vertindex][horzindex].display == '#') && !maze[vertindex][horzindex].visited)
             {
                 // if new cell is in bounds, isnt a wall, and hasnt been visited yet
                 maze[vertindex][horzindex].parent = &maze[currcell.front().col][currcell.front().row];
+                maze[vertindex][horzindex].visited = true;
                 currcell.push(maze[vertindex][horzindex]);
             }
         }
         {
             maze[currcell.front().col][currcell.front().row].display = '$';
-            maze[currcell.front().col][currcell.front().row].visited = true;
             // change display of new tile that is now being searched
             currcell.pop(); // go to next value in the queue
         }
@@ -325,8 +404,8 @@ int solvemaze_bfs(std::vector<std::vector<cell>> &maze)
         std::cout << "\033[2J\033[H"; // and clear screen
     }
 
-    maze[19][19].display = '$';
-    maze[19][19].visited = true;
+    maze[maze.size()-2][maze[0].size()-2].display = '$';
+    maze[maze.size()-2][maze[0].size()-2].visited = true;
     return totalsteps;
 }
 
@@ -334,7 +413,18 @@ void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze)
 {
     cell* buffer = nullptr;
     std::stack<cell*> pathtostart;
-    pathtostart.push(&maze[19][19]);
+    pathtostart.push(&maze[maze.size()-2][maze[0].size()-2]);
+
+    for(int i = 0; i < maze.size(); i++) 
+    {
+        for(int j = 0; j < maze[0].size(); j++) 
+        {
+            if(maze[i][j].visited && maze[i][j].display == ' ') 
+            {
+                maze[i][j].display = '$';
+            }
+        }
+    }
 
     while(true)
     {
@@ -359,9 +449,9 @@ void updatedisplayvals_bfs(std::vector<std::vector<cell>> &maze)
         std::cout << "\033[2J\033[H"; // and clear screen
     }
 
-    for(int i = 0; i < 21; i++)
+    for(int i = 0; i < maze.size(); i++)
     {
-        for(int j = 0; j < 21; j++)
+        for(int j = 0; j < maze[0].size(); j++)
         {
             if(maze[i][j].display == ' ' && maze[i][j].visited)
             {
